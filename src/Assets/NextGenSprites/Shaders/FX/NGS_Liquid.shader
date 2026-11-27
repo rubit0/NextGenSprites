@@ -31,52 +31,69 @@ Shader "NextGenSprites/FX/Liquid" {
 		Tags {
 			"IgnoreProjector" = "True"
 			"Queue" = "Transparent"
+			"RenderPipeline"="UniversalPipeline"
 			"RenderType" = "Transparent"
 			"CanUseSpriteAtlas" = "True"
 			"PreviewType" = "Plane"
 		}
-		GrabPass{ }
+		HLSLINCLUDE
+		#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+		#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+		#include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Core2D.hlsl"
+		#include "../NGS.cginc"
+
+		TEXTURE2D_X(_NGSSceneColor);
+		sampler2D _RenderTexture;
+		sampler2D _FlowMap;
+		sampler2D _RefractionNormal;
+		sampler2D _MainTex;
+
+		CBUFFER_START(UnityPerMaterial)
+			float4 _TimeEditor;
+			half _Layer0ScrollingX;
+			half _Layer0ScrollingY;
+			half _Layer0AutoScrollSpeed;
+			float4 _Color;
+			float _SpriteBlending;
+			float _RefractionStrength;
+			float _EmissionStrength;
+			float4 _FlowMap_ST;
+			float _FlowIntensity;
+			float _FlowSpeed;
+			float4 _RefractionNormal_ST;
+			float4 _MainTex_ST;
+		CBUFFER_END
+
+		#include "../NGSSprite.hlsl"
+		ENDHLSL
+
 		Pass {
 			Name "FORWARD"
 			Tags {
-				"LightMode" = "ForwardBase"
+				"LightMode" = "NextGenSpritesRefraction"
 			}
 			Blend SrcAlpha OneMinusSrcAlpha
 			Cull Off
 			ZWrite Off
 
-			CGPROGRAM
+			HLSLPROGRAM
 			#pragma vertex vert
+			#pragma multi_compile_instancing
 			#pragma fragment frag
-			#define UNITY_PASS_FORWARDBASE
+
 			#pragma multi_compile _ PIXELSNAP_ON
 			#pragma shader_feature AUTOSCROLL_ON
 			#pragma shader_feature RENDER_TEXTURE_ON
-			#include "UnityCG.cginc"
-			#pragma multi_compile_fwdbase_fullshadows
+
 			#pragma target 3.0
-			uniform float4 _LightColor0;
-			uniform sampler2D _GrabTexture;
-			uniform sampler2D _RenderTexture; uniform sampler2D _RenderTexture_ST;
-			uniform float4 _TimeEditor;
-			uniform half _Layer0ScrollingX;
-			uniform half _Layer0ScrollingY;
-			uniform half _Layer0AutoScrollSpeed;
-			uniform float4 _Color;
-			uniform float _SpriteBlending;
-			uniform float _RefractionStrength;
-			uniform float _EmissionStrength;
-			uniform sampler2D _FlowMap; uniform float4 _FlowMap_ST;
-			uniform float _FlowIntensity;
-			uniform float _FlowSpeed;
-			uniform sampler2D _RefractionNormal; uniform float4 _RefractionNormal_ST;
-			uniform sampler2D _MainTex; uniform float4 _MainTex_ST;
+
 			struct VertexInput {
 				float4 vertex : POSITION;
 				float3 normal : NORMAL;
 				float4 tangent : TANGENT;
 				float2 texcoord0 : TEXCOORD0;
 				float4 vertexColor : COLOR;
+				UNITY_VERTEX_INPUT_INSTANCE_ID
 			};
 			struct VertexOutput {
 				float4 pos : SV_POSITION;
@@ -85,7 +102,6 @@ Shader "NextGenSprites/FX/Liquid" {
 				float3 normalDir : TEXCOORD2;
 				float3 tangentDir : TEXCOORD3;
 				float3 bitangentDir : TEXCOORD4;
-				float4 screenPos : TEXCOORD5;
 				float4 vertexColor : COLOR;
 			};
 
@@ -101,10 +117,14 @@ Shader "NextGenSprites/FX/Liquid" {
 			}
 
 			VertexOutput vert(VertexInput v) {
+				UNITY_SETUP_INSTANCE_ID(v);
+				SetUpSpriteInstanceProperties();
+				v.vertex.xyz = UnityFlipSprite(v.vertex.xyz, unity_SpriteProps.xy);
+				v.vertexColor *= unity_SpriteColor;
 				VertexOutput o = (VertexOutput)0;
 				o.uv0 = v.texcoord0;
 				o.vertexColor = v.vertexColor;
-				o.normalDir = UnityObjectToWorldNormal(v.normal);
+				o.normalDir = TransformObjectToWorldNormal(v.normal);
 				o.normalDir = normalize(o.normalDir);
 				o.tangentDir = normalize(mul(unity_ObjectToWorld, float4(v.tangent.xyz, 0.0)).xyz);
 				o.bitangentDir = normalize(cross(o.normalDir, o.tangentDir) * v.tangent.w);
@@ -112,22 +132,14 @@ Shader "NextGenSprites/FX/Liquid" {
 
 				o.uv0 = ScrolledUV(o.uv0, _Layer0AutoScrollSpeed, _Layer0ScrollingX, _Layer0ScrollingY);
 
-				float3 lightColor = _LightColor0.rgb;
-				o.pos = UnityObjectToClipPos(v.vertex);
+				o.pos = TransformObjectToHClip(v.vertex.xyz);
 				#ifdef PIXELSNAP_ON
-					o.pos = UnityPixelSnap(o.pos);
+					o.pos = SnapToPixel(o.pos);
 				#endif
-				o.screenPos = o.pos;
 				return o;
 			}
-			float4 frag(VertexOutput i) : COLOR {
-				#if UNITY_UV_STARTS_AT_TOP
-					half grabSign = -_ProjectionParams.x;
-				#else
-					half grabSign = _ProjectionParams.x;
-				#endif
-				i.screenPos = half4(i.screenPos.xy / i.screenPos.w, 0, 0);
-				i.screenPos.y *= _ProjectionParams.x;
+			float4 frag(VertexOutput i) : SV_Target {
+
 
 				// Flowmap Setup
 				half4 _FlowMap_var = tex2D(_FlowMap,TRANSFORM_TEX(i.uv0, _FlowMap));
@@ -147,22 +159,21 @@ Shader "NextGenSprites/FX/Liquid" {
 				half FlowHalf = 0.5;
 				half UVLerpController = abs(((FlowHalf - FracTime) / FlowHalf));
 				half3 NormalCurrent = lerp(_Normal1.rgb, _Normal2.rgb, UVLerpController);
-				half2 sceneUVs = half2(1, grabSign) * i.screenPos.xy * 0.5 + 0.5 + (NormalCurrent.rg * (_RefractionStrength * 0.2));
+				half2 sceneUVs = GetNormalizedScreenSpaceUV(i.pos) + (NormalCurrent.rg * (_RefractionStrength * 0.2));
 
 				#if !RENDER_TEXTURE_ON
-
 
 				half3x3 tangentTransform = half3x3(i.tangentDir, i.bitangentDir, i.normalDir);
 				half3 viewDirection = normalize(_WorldSpaceCameraPos.xyz - i.posWorld.xyz);
 				half3 normalLocal = lerp(half3(0, 0, 1), NormalCurrent, _RefractionStrength);
 				half3 normalDirection = normalize(mul(normalLocal, tangentTransform));
-				half3 lightDirection = normalize(_WorldSpaceLightPos0.xyz);
-				half3 lightColor = _LightColor0.rgb;
+				half3 lightDirection = GetMainLight().direction;
+
 				half3 halfDirection = normalize(viewDirection + lightDirection);
 
 				// Lighting
 				half attenuation = 1;
-				half3 attenColor = attenuation * _LightColor0.xyz;
+				half3 attenColor = attenuation * GetMainLight().color;
 
 				// Gloss
 				half gloss = 0.5;
@@ -170,12 +181,12 @@ Shader "NextGenSprites/FX/Liquid" {
 
 				// Specular
 				half NdotL = max(0, dot(normalDirection, lightDirection));
-				half3 directSpecular = (floor(attenuation) * _LightColor0.xyz) * pow(max(0, dot(halfDirection, normalDirection)), specPow)*NormalCurrent.r;
+				half3 directSpecular = (floor(attenuation) * GetMainLight().color) * pow(max(0, dot(halfDirection, normalDirection)), specPow)*NormalCurrent.r;
 				half3 specular = directSpecular;
 
 				// Diffuse
 				half3 directDiffuse = max(0.0, NdotL) * attenColor;
-				half3 indirectDiffuse = UNITY_LIGHTMODEL_AMBIENT.rgb;
+				half3 indirectDiffuse = SampleSH(i.normalDir);
 
 				//Flowmap Magic
 				half4 _FirstTex = tex2D(_MainTex, TRANSFORM_TEX(FirstSprite, _MainTex));
@@ -193,21 +204,21 @@ Shader "NextGenSprites/FX/Liquid" {
 				half3 emissive = (_EmissionStrength * DiffuseCurrent);
 
 				// Grab Scene Frame to Texture and tint it
-				half4 sceneColor = tex2D(_GrabTexture, sceneUVs);
+				half4 sceneColor = SAMPLE_TEXTURE2D_X(_NGSSceneColor, sampler_LinearClamp, sceneUVs);
 				sceneColor.rgb *= (_Color.rgb * i.vertexColor.rgb);
 
 				// Final Color
 				half3 finalColor = diffuse + specular + emissive;
-				return fixed4(lerp(sceneColor.rgb, finalColor, _SpriteBlending), alphaCombined);
+				return half4(lerp(sceneColor.rgb, finalColor, _SpriteBlending), alphaCombined);
 				#else
 				// Final Color from Render Texture
 				half4 sceneColor = tex2D(_RenderTexture, sceneUVs);
-				return fixed4(sceneColor.rgb, 1);
+				return half4(sceneColor.rgb, 1);
 				#endif
 			}
-			ENDCG
+			ENDHLSL
 		}
 	}
-	FallBack "Diffuse"
+	FallBack Off
 	CustomEditor "NGSMaterialInspectorGeneric"
 }

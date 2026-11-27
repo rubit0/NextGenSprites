@@ -7,3 +7,7 @@ EditorBuildSettings:
   m_Scenes:
   - enabled: 1
     path: Assets/NextGenSprites/Demo Scene/demo scene.unity
+    guid: d3bf3603967c26842bc11f4a68a89ab3
+  - enabled: 1
+    path: Assets/NextGenSprites/Demo Scene/demo scene - dual material.unity
+    guid: 1f0434dfb788f9b4e965840de81cdc21

@@ -27,7 +27,7 @@ namespace NextGenSprites.PropertiesCollections
             {
                 if (FindManagerByReference)
                 {
-                    var man = FindObjectsOfType<PropertiesCollectionProxyManager>();
+                    var man = FindObjectsByType<PropertiesCollectionProxyManager>(FindObjectsSortMode.InstanceID);
 
                     foreach (var item in man)
                     {

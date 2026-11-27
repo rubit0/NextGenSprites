@@ -513,9 +513,9 @@ GameObject:
   m_Component:
   - 4: {fileID: 1164496164}
   - 20: {fileID: 1164496163}
-  - 92: {fileID: 1164496162}
   - 124: {fileID: 1164496161}
   - 81: {fileID: 1164496160}
+  - 114: {fileID: 1164496165}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -531,13 +531,6 @@ AudioListener:
   m_GameObject: {fileID: 1164496159}
   m_Enabled: 1
 --- !u!124 &1164496161
-Behaviour:
-  m_ObjectHideFlags: 0
-  m_PrefabParentObject: {fileID: 0}
-  m_PrefabInternal: {fileID: 0}
-  m_GameObject: {fileID: 1164496159}
-  m_Enabled: 1
---- !u!92 &1164496162
 Behaviour:
   m_ObjectHideFlags: 0
   m_PrefabParentObject: {fileID: 0}
@@ -950,3 +943,15 @@ CanvasRenderer:
   m_PrefabParentObject: {fileID: 0}
   m_PrefabInternal: {fileID: 0}
   m_GameObject: {fileID: 2116279768}
+--- !u!114 &1164496165
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1164496159}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90887bad38bee4163924c8be90ad850c, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::NextGenSprites.SkipSpriteRefraction

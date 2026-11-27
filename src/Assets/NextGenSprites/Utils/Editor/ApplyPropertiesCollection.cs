@@ -26,42 +26,19 @@ namespace NextGenSprites.Helpers
 				if (string.IsNullOrEmpty(sourcePath))
 					return;
 
-				//Make Path relative
-				sourcePath = sourcePath.Substring(sourcePath.IndexOf("Assets", StringComparison.Ordinal));
+				var projectPath = FileUtil.GetProjectRelativePath(sourcePath);
+				var collection = AssetDatabase.LoadAssetAtPath<PropertiesCollection>(projectPath);
+				if (!collection)
+				{
+					Debug.LogWarning("Select a Properties Collection asset in this project.");
+					return;
+				}
 
-				var obj = AssetDatabase.LoadAssetAtPath(sourcePath, typeof(PropertiesCollection)) as PropertiesCollection;
 				var targetMaterial = _sRend.sharedMaterial;
-
-				//Apply it all to the Material of the selected Object
-				foreach (var item in obj.Floats)
-				{
-					targetMaterial.SetFloat(item.Target.GetString(), item.Value);
-				}
-
-				foreach (var item in obj.Vector4s)
-				{
-					targetMaterial.SetVector(item.Target.GetString(), item.Value);
-				}
-
-				foreach (var item in obj.Tints)
-				{
-					targetMaterial.SetColor(item.Target.GetString(), item.Value);
-				}
-
-				foreach (var item in obj.Textures)
-				{
-					targetMaterial.SetTexture(item.Target.GetString(), item.Value);
-				}
-
-				foreach (var item in obj.Features)
-				{
-					if (item.Value)
-						targetMaterial.EnableKeyword(item.Target.GetString());
-					else
-						targetMaterial.DisableKeyword(item.Target.GetString());
-				}
-
-				Debug.Log(string.Format("Property Collection {0} has been applied to the target Material {1}", obj.CollectionName, targetMaterial.name));
+				Undo.RecordObject(targetMaterial, "Apply Properties Collection");
+				collection.ApplyTo(targetMaterial);
+				EditorUtility.SetDirty(targetMaterial);
+				Debug.Log(string.Format("Property Collection {0} has been applied to the target Material {1}", collection.CollectionName, targetMaterial.name));
 			}
 			else
 			{

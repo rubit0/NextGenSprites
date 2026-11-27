@@ -862,7 +862,6 @@ GameObject:
   m_Component:
   - 4: {fileID: 1967669038}
   - 20: {fileID: 1967669037}
-  - 92: {fileID: 1967669036}
   - 212: {fileID: 1967669035}
   m_Layer: 0
   m_Name: Main Camera
@@ -897,13 +896,6 @@ SpriteRenderer:
   m_SortingOrder: 0
   m_Sprite: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
---- !u!92 &1967669036
-Behaviour:
-  m_ObjectHideFlags: 0
-  m_PrefabParentObject: {fileID: 0}
-  m_PrefabInternal: {fileID: 0}
-  m_GameObject: {fileID: 1967669033}
-  m_Enabled: 1
 --- !u!20 &1967669037
 Camera:
   m_ObjectHideFlags: 0

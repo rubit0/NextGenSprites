@@ -49,5 +49,30 @@ namespace NextGenSprites.PropertiesCollections
         public Vector4Targets[] Vector4s;
         public TintTargets[] Tints;
         public FeatureTargets[] Features;
+
+        /// <summary>Applies the stored values and feature states to a material.</summary>
+        public void ApplyTo(Material material)
+        {
+            foreach (var texture in Textures ?? System.Array.Empty<TextureTargets>())
+                material.SetTexture(texture.Target.GetString(), texture.Value);
+
+            foreach (var value in Floats ?? System.Array.Empty<FloatTargets>())
+                material.SetFloat(value.Target.GetString(), value.Value);
+
+            foreach (var vector in Vector4s ?? System.Array.Empty<Vector4Targets>())
+                material.SetVector(vector.Target.GetString(), vector.Value);
+
+            foreach (var tint in Tints ?? System.Array.Empty<TintTargets>())
+                material.SetColor(tint.Target.GetString(), tint.Value);
+
+            foreach (var feature in Features ?? System.Array.Empty<FeatureTargets>())
+            {
+                string keyword = feature.Target.GetString();
+                if (feature.Value)
+                    material.EnableKeyword(keyword);
+                else
+                    material.DisableKeyword(keyword);
+            }
+        }
     }
 }

@@ -61,22 +61,28 @@ Shader "NextGenSprites/Standard Shadowy/Unlit" {
 		Tags {
 			"IgnoreProjector"="True"
 			"Queue"="AlphaTest"
+			"RenderPipeline"="UniversalPipeline"
 			"RenderType"="Transparent"
 			"CanUseSpriteAtlas"="True"
 			"PreviewType"="Plane"
 		}
+		HLSLINCLUDE
+		#include "../NGSUnlitInput.hlsl"
+		ENDHLSL
+
 		Pass {
 			Name "FORWARD"
 			Tags {
-				"LightMode"="ForwardBase"
+				"LightMode"="UniversalForward"
 			}
 			Blend SrcAlpha OneMinusSrcAlpha
 			Cull Off
-			
-			CGPROGRAM
+
+			HLSLPROGRAM
 			#pragma vertex vert
+			#pragma multi_compile_instancing
 			#pragma fragment frag
-			#define UNITY_PASS_FORWARDBASE
+
 			#pragma shader_feature PIXELSNAP_ON
 			#pragma shader_feature HSB_TINT_ON
 			#pragma shader_feature SPRITE_MULTILAYER_ON
@@ -86,56 +92,18 @@ Shader "NextGenSprites/Standard Shadowy/Unlit" {
 			#pragma shader_feature DOUBLESIDED_ON
 			#pragma multi_compile _ REFLECTION_ON
 			#pragma multi_compile _ DISSOLVE_ON
-			#include "UnityCG.cginc"
-			#include "AutoLight.cginc"
-			#include "Assets/NextGenSprites/Shaders/NGS.cginc"
-			#pragma fragmentoption ARB_precision_hint_fastest
-			#pragma multi_compile_fwdbase_fullshadows
+
 			#pragma target 3.0
-			#pragma glsl
-			uniform half4 _LightColor0;
-			uniform sampler2D _MainTex; uniform float4 _MainTex_ST;
-			uniform sampler2D _Layer1; uniform float4 _Layer1_ST;
-			uniform sampler2D _Layer2; uniform float4 _Layer2_ST;
-			uniform sampler2D _Layer3; uniform float4 _Layer3_ST;
-			uniform sampler2D _StencilMask; uniform float4 _StencilMask_ST;
-			uniform half _Layer0ScrollingX;
-			uniform half _Layer0ScrollingY;
-			uniform half _Layer1Opacity;
-			uniform half4 _Layer1Color;
-			uniform half _Layer1ScrollingX;
-			uniform half _Layer1ScrollingY;
-			uniform half _Layer2Opacity;
-			uniform half4 _Layer2Color;
-			uniform half _Layer2ScrollingX;
-			uniform half _Layer2ScrollingY;
-			uniform half _Layer3Opacity;
-			uniform half4 _Layer3Color;
-			uniform half _Layer3ScrollingX;
-			uniform half _Layer3ScrollingY;
-			uniform half4 _Color;
-			uniform half4 _HSBC;
-			uniform sampler2D _BumpMap; uniform float4 _BumpMap_ST;
-			uniform half _CurvatureDepth;
-			uniform half _Specular;
-			uniform half4 _SpecColor;
-			uniform sampler2D _ReflectionMask; uniform float4 _ReflectionMask_ST;
-			uniform half _ReflectionStrength;
-			uniform half _ReflectionBlur;
-			uniform sampler2D _ReflectionTex; uniform float4 _ReflectionTex_ST;
-			uniform sampler2D _DissolveTex; uniform float4 _DissolveTex_ST;
-			uniform half _DissolveBlend;
-			uniform half _ReflectionScrollingX;
-			uniform half _ReflectionScrollingY;
-			uniform half _DissolveBorderWidth;
-			uniform half4 _DissolveGlowColor;
-			uniform half _DissolveGlowStrength;
+			#pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+			#pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+
 			struct VertexInput {
 				float4 vertex : POSITION;
 				float3 normal : NORMAL;
 				float4 tangent : TANGENT;
 				float2 texcoord0 : TEXCOORD0;
 				float4 vertexColor : COLOR;
+				UNITY_VERTEX_INPUT_INSTANCE_ID
 			};
 			struct VertexOutput {
 				float4 pos : SV_POSITION;
@@ -145,9 +113,12 @@ Shader "NextGenSprites/Standard Shadowy/Unlit" {
 				float3 tangentDir : TEXCOORD3;
 				float3 bitangentDir : TEXCOORD4;
 				float4 vertexColor : COLOR;
-				LIGHTING_COORDS(5, 6)
 			};
 			VertexOutput vert (VertexInput v) {
+				UNITY_SETUP_INSTANCE_ID(v);
+				SetUpSpriteInstanceProperties();
+				v.vertex.xyz = UnityFlipSprite(v.vertex.xyz, unity_SpriteProps.xy);
+				v.vertexColor *= unity_SpriteColor;
 				VertexOutput o = (VertexOutput)0;
 				o.uv0 = v.texcoord0;
 
@@ -157,9 +128,9 @@ Shader "NextGenSprites/Standard Shadowy/Unlit" {
 				#endif
 
 				o.vertexColor = v.vertexColor * float4(_Color.rgb, _Color.a);
-				o.normalDir = UnityObjectToWorldNormal(v.normal);
+				o.normalDir = TransformObjectToWorldNormal(v.normal);
 				o.posWorld = mul(unity_ObjectToWorld, v.vertex);
-				o.pos = UnityObjectToClipPos(v.vertex);
+				o.pos = TransformObjectToHClip(v.vertex.xyz);
 
 				//Tangents for Normal mapping
 				#if CURVATURE_ON
@@ -168,13 +139,13 @@ Shader "NextGenSprites/Standard Shadowy/Unlit" {
 				#endif
 
 				#ifdef PIXELSNAP_ON
-					o.pos = UnityPixelSnap(o.pos);
+					o.pos = SnapToPixel(o.pos);
 				#endif
 
-				TRANSFER_VERTEX_TO_FRAGMENT(o)
 				return o;
 			}
-			float4 frag(VertexOutput i) : COLOR {
+			float4 frag(VertexOutput i) : SV_Target {
+				half shadowAttenuation = GetMainLight(TransformWorldToShadowCoord(i.posWorld.xyz)).shadowAttenuation;
 				#if DOUBLESIDED_ON || REFLECTION_ON || CURVATURE_ON
 					i.normalDir = normalize(i.normalDir);
 					half3 viewDirection = normalize(_WorldSpaceCameraPos.xyz - i.posWorld.xyz);
@@ -201,14 +172,14 @@ Shader "NextGenSprites/Standard Shadowy/Unlit" {
 
 					//Use MainTex as canvas for the additional layers
 					half3 canvas = _MainTex_var.rgb * i.vertexColor.rgb;
-					
+
 					//Layer 1
 					half4 layer1Tex = tex2D(_Layer1, TRANSFORM_TEX(layer1UV, _Layer1));
 					layer1Tex.rgb = BlendWithCanvas(layer1Tex, canvas, _Layer1Color.rgb);
 
 					//Apply stencil by the Red channel
 					#if SPRITE_STENCIL_ON
-						half3 stencil = tex2D(_StencilMask, TRANSFORM_TEX(i.uv0, _StencilMask));
+						half3 stencil = tex2D(_StencilMask, TRANSFORM_TEX(i.uv0, _StencilMask)).rgb;
 						layer1Tex.rgb = lerp(canvas, layer1Tex.rgb, stencil.r);
 					#endif
 
@@ -241,7 +212,7 @@ Shader "NextGenSprites/Standard Shadowy/Unlit" {
 					#endif
 
 					//Result
-					half3 emissive = canvas * LIGHT_ATTENUATION(i);
+					half3 emissive = canvas * shadowAttenuation;
 				#else
 					//Just tint
 					half4 _MainTex_var = tex2D(_MainTex, TRANSFORM_TEX(i.uv0, _MainTex));
@@ -250,7 +221,7 @@ Shader "NextGenSprites/Standard Shadowy/Unlit" {
 						_MainTex_var.rgb = ConvertToHSB(_MainTex_var.rgb, _HSBC);
 					#endif
 
-					half3 emissive = _MainTex_var.rgb * i.vertexColor.rgb * LIGHT_ATTENUATION(i);
+					half3 emissive = _MainTex_var.rgb * i.vertexColor.rgb * shadowAttenuation;
 				#endif
 
 				//Curvature
@@ -263,7 +234,7 @@ Shader "NextGenSprites/Standard Shadowy/Unlit" {
 					half specPow = exp2(gloss * 10.0 + 1.0);
 					half3 halfDirection = normalize(viewDirection + 1);
 					emissive += pow(max(0, dot(halfDirection, normalDirection)), specPow) * _SpecColor.rgb;
-					
+
 					//Apply perburted Normals
 					emissive *= max(0, dot(normalDirection, half3 (0, 0, -1)));
 				#endif
@@ -285,77 +256,34 @@ Shader "NextGenSprites/Standard Shadowy/Unlit" {
 					half4 _DissolveTex_var = tex2D(_DissolveTex, i.uv0);
 					emissive += DissolveBlending(_DissolveTex_var.r, _DissolveBorderWidth, _DissolveBlend, _DissolveGlowColor.rgb, _DissolveGlowStrength);
 				#endif
-				
+
 				//Final Emission
 				half3 finalColor = emissive;
-				return fixed4(finalColor,(_MainTex_var.a * i.vertexColor.a));
+				return half4(finalColor,(_MainTex_var.a * i.vertexColor.a));
 			}
-			ENDCG
+			ENDHLSL
 		}
-		Pass{
+		Pass {
 			Name "ShadowCaster"
-			Tags{
-			"LightMode" = "ShadowCaster"
+			Tags {
+				"LightMode"="ShadowCaster"
 			}
 			Cull Off
 			Offset 1, 1
+			ColorMask 0
 
-			CGPROGRAM
+			HLSLPROGRAM
 			#pragma vertex vert
+			#pragma multi_compile_instancing
 			#pragma fragment frag
-			#define UNITY_PASS_SHADOWCASTER
-			#include "UnityCG.cginc"
-			#include "Lighting.cginc"
-			#include "Assets/NextGenSprites/Shaders/NGS.cginc"
-			#pragma fragmentoption ARB_precision_hint_fastest
 			#pragma shader_feature SPRITE_SCROLLING_ON
-			#pragma multi_compile_shadowcaster
 			#pragma multi_compile _ DISSOLVE_ON
 			#pragma target 3.0
-			#pragma glsl
-			uniform sampler2D _MainTex; uniform float4 _MainTex_ST;
-			uniform half4 _Color;
-			uniform half _Layer0ScrollingX;
-			uniform half _Layer0ScrollingY;
-			uniform sampler2D _DissolveTex; uniform float4 _DissolveTex_ST;
-			uniform half _DissolveBlend;
-			struct VertexInput {
-			float4 vertex : POSITION;
-			float2 texcoord0 : TEXCOORD0;
-			float4 vertexColor : COLOR;
-			};
-			struct VertexOutput {
-				V2F_SHADOW_CASTER;
-				float2 uv0 : TEXCOORD1;
-				float4 vertexColor : COLOR;
-			};
-			VertexOutput vert(VertexInput v) {
-				VertexOutput o = (VertexOutput)0;
-				o.uv0 = v.texcoord0;
-
-				//Scroll UV
-				#if SPRITE_SCROLLING_ON
-					o.uv0 = ScrollUV(o.uv0, _Layer0ScrollingX, _Layer0ScrollingY);
-				#endif
-
-				o.vertexColor = v.vertexColor * float4(_Color.rgb, _Color.a);
-				o.pos = UnityObjectToClipPos(v.vertex);
-				TRANSFER_SHADOW_CASTER(o)
-					return o;
-			}
-			float4 frag(VertexOutput i) : COLOR{
-				#if DISSOLVE_ON
-					half4 _DissolveTex_var = tex2D(_DissolveTex, TRANSFORM_TEX(i.uv0, _DissolveTex));
-					clip(DissolveClip(_DissolveTex_var.r, _DissolveBlend));
-				#else
-					half4 _MainTex_var = tex2D(_MainTex, TRANSFORM_TEX(i.uv0, _MainTex));
-					clip((_MainTex_var.a * i.vertexColor.a) - 0.1);
-				#endif
-				SHADOW_CASTER_FRAGMENT(i)
-			}
-			ENDCG
+			#pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+			#include "../NGSSpriteShadowCaster.hlsl"
+			ENDHLSL
 		}
 	}
-	FallBack "Sprites/Diffuse"
+	FallBack Off
 	CustomEditor "NGSMaterialInspector"
 }

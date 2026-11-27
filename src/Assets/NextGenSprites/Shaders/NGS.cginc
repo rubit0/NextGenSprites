@@ -9,7 +9,7 @@ inline half3 SetHue(half3 aColor, half aHue)
 	return aColor * cosAngle + cross(k, aColor) * sin(angle) + k * dot(k, aColor) * (1 - cosAngle);
 }
 
-inline half3 ConvertToHSB(half3 inputColor, fixed4 hsbc)
+inline half3 ConvertToHSB(half3 inputColor, half4 hsbc)
 {
 	//Credits to Andrey Postelzhuk and Rodrigues rotation formula
 
@@ -42,7 +42,7 @@ inline half3 BlendWithCanvas(half4 textureTarget, half3 textureCanvas, half3 tin
 inline half3 DissolveBlending(half dissolveChannel, half borderWidth, half blendAmount, half3 glowColor, half glowStrenght)
 {
 	half remap = (blendAmount * -1) + 1;
-	half extended = pow(((dissolveChannel * remap) * 5.0), 35.0);
+	half extended = pow(max(0.0, dissolveChannel * remap * 5.0), 35.0);
 	clip(clamp(extended, 0, 1) - 0.5);
 	half DissolveCondition_A = step(borderWidth, extended);
 	half DissolveCondition_B = step(extended, borderWidth);
@@ -52,6 +52,6 @@ inline half3 DissolveBlending(half dissolveChannel, half borderWidth, half blend
 inline half DissolveClip(half dissolveChannel, half blendAmount)
 {
 	half remap = (blendAmount * -1) + 1;
-	half extended = pow(((dissolveChannel * remap) * 5.0), 35.0);
+	half extended = pow(max(0.0, dissolveChannel * remap * 5.0), 35.0);
 	return (clamp(extended, 0, 1) - 0.5);
 }
