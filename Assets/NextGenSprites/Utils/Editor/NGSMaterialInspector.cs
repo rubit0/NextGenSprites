@@ -72,18 +72,18 @@ public class NGSMaterialInspector : ShaderGUI
 
 	#region Inspector properties
 	//Inspector Icons
-	readonly Texture2D _btnSprite = (Texture2D)AssetDatabase.LoadAssetAtPath("Assets/NextGenSprites/Utils/Editor/Icons/btn_sprite.png", typeof(Texture2D));
-	readonly Texture2D _btnCurvature = (Texture2D)AssetDatabase.LoadAssetAtPath("Assets/NextGenSprites/Utils/Editor/Icons/btn_curvature.png", typeof(Texture2D));
-	readonly Texture2D _btnReflection = (Texture2D)AssetDatabase.LoadAssetAtPath("Assets/NextGenSprites/Utils/Editor/Icons/btn_reflection.png", typeof(Texture2D));
-	readonly Texture2D _btnEmission = (Texture2D)AssetDatabase.LoadAssetAtPath("Assets/NextGenSprites/Utils/Editor/Icons/btn_emission.png", typeof(Texture2D));
-	readonly Texture2D _btnTransmission = (Texture2D)AssetDatabase.LoadAssetAtPath("Assets/NextGenSprites/Utils/Editor/Icons/btn_xray.png", typeof(Texture2D));
-	readonly Texture2D _btnDissolve = (Texture2D)AssetDatabase.LoadAssetAtPath("Assets/NextGenSprites/Utils/Editor/Icons/btn_dissolve.png", typeof(Texture2D));
-	readonly Texture2D _btnExtras = (Texture2D)AssetDatabase.LoadAssetAtPath("Assets/NextGenSprites/Utils/Editor/Icons/btn_extras.png", typeof(Texture2D));
-	readonly Texture2D _btnHelp = (Texture2D)AssetDatabase.LoadAssetAtPath("Assets/NextGenSprites/Utils/Editor/Icons/btn_help.png", typeof(Texture2D));
-	readonly Texture2D _btnWiki = (Texture2D)AssetDatabase.LoadAssetAtPath("Assets/NextGenSprites/Utils/Editor/Icons/btn_wiki.png", typeof(Texture2D));
-	readonly Texture2D _btnWidget = (Texture2D)AssetDatabase.LoadAssetAtPath("Assets/NextGenSprites/Utils/Editor/Icons/btn_widget.png", typeof(Texture2D));
-	readonly Texture2D _btnLoadCollection = (Texture2D)AssetDatabase.LoadAssetAtPath("Assets/NextGenSprites/Utils/Editor/Icons/btn_loadCollection.png", typeof(Texture2D));
-	readonly Texture2D _btnSaveCollection = (Texture2D)AssetDatabase.LoadAssetAtPath("Assets/NextGenSprites/Utils/Editor/Icons/btn_saveCollection.png", typeof(Texture2D));
+	readonly Texture2D _btnSprite = (Texture2D)AssetDatabase.LoadAssetAtPath(AssetDatabase.GUIDToAssetPath("4dfb8b4c2aaa64444b3f72e60f519f5d"), typeof(Texture2D));
+	readonly Texture2D _btnCurvature = (Texture2D)AssetDatabase.LoadAssetAtPath(AssetDatabase.GUIDToAssetPath("60e2af0ec81e45b4a9d9a524f28dcb18"), typeof(Texture2D));
+	readonly Texture2D _btnReflection = (Texture2D)AssetDatabase.LoadAssetAtPath(AssetDatabase.GUIDToAssetPath("32fd1403996120b4da92756ce8522d77"), typeof(Texture2D));
+	readonly Texture2D _btnEmission = (Texture2D)AssetDatabase.LoadAssetAtPath(AssetDatabase.GUIDToAssetPath("b34889889cfd1f847ac141a695f6b7ed"), typeof(Texture2D));
+	readonly Texture2D _btnTransmission = (Texture2D)AssetDatabase.LoadAssetAtPath(AssetDatabase.GUIDToAssetPath("01d7426e46e616f4183696fc65bfd67b"), typeof(Texture2D));
+	readonly Texture2D _btnDissolve = (Texture2D)AssetDatabase.LoadAssetAtPath(AssetDatabase.GUIDToAssetPath("969370d512453f54ab53f57f87288037"), typeof(Texture2D));
+	readonly Texture2D _btnExtras = (Texture2D)AssetDatabase.LoadAssetAtPath(AssetDatabase.GUIDToAssetPath("59041b5d34ee24148843f71e2050e87f"), typeof(Texture2D));
+	readonly Texture2D _btnHelp = (Texture2D)AssetDatabase.LoadAssetAtPath(AssetDatabase.GUIDToAssetPath("fb5b02ded2fffce45b3786148b284401"), typeof(Texture2D));
+	readonly Texture2D _btnWiki = (Texture2D)AssetDatabase.LoadAssetAtPath(AssetDatabase.GUIDToAssetPath("9f3d90a950e84794a827ffb4ff7c8c2c"), typeof(Texture2D));
+	readonly Texture2D _btnWidget = (Texture2D)AssetDatabase.LoadAssetAtPath(AssetDatabase.GUIDToAssetPath("fb65ff0f1d29562459da29d4d22eb545"), typeof(Texture2D));
+	readonly Texture2D _btnLoadCollection = (Texture2D)AssetDatabase.LoadAssetAtPath(AssetDatabase.GUIDToAssetPath("1b74d968abeeada49a52ceed30225c3d"), typeof(Texture2D));
+	readonly Texture2D _btnSaveCollection = (Texture2D)AssetDatabase.LoadAssetAtPath(AssetDatabase.GUIDToAssetPath("cfeb4cffeaabb4d4a9f41f8f6e77c3d4"), typeof(Texture2D));
 
 	//Used by the top Toolbar
 	private enum SettingsMode

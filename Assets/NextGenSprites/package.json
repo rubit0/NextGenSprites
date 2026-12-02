@@ -1,0 +1,17 @@
+{
+  "name": "com.studiodelatorre.nextgensprites",
+  "version": "2.0.0",
+  "displayName": "NextGenSprites 2",
+  "description": "Modular sprite shaders and material tools for Unity URP.",
+  "unity": "6000.3",
+  "dependencies": {
+    "com.unity.render-pipelines.universal": "17.3.0"
+  },
+  "samples": [
+    {
+      "displayName": "Demo Scenes",
+      "description": "Explore the sprite effects and DualMaterial demos.",
+      "path": "Samples~/Demo Scene"
+    }
+  ]
+}

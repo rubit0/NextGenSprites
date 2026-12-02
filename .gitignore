@@ -34,3 +34,6 @@ sysinfo.txt
 *.unitypackage
 /Logs/
 /UserSettings/
+
+# Unity package samples
+!Assets/NextGenSprites/Samples~/

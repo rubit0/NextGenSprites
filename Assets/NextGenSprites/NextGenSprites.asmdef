@@ -1,0 +1,8 @@
+{
+  "name": "NextGenSprites",
+  "rootNamespace": "NextGenSprites",
+  "references": [
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime"
+  ]
+}

@@ -140,8 +140,8 @@ public class NGSMaterialInspectorGeneric : ShaderGUI
 
 	#region Inspector design assets
 	//Get all Icons
-	readonly Texture2D _btnHelp = (Texture2D)AssetDatabase.LoadAssetAtPath ("Assets/NextGenSprites/Utils/Editor/Icons/btn_help.png", typeof(Texture2D));
-	readonly Texture2D _bannerTop = (Texture2D)AssetDatabase.LoadAssetAtPath("Assets/NextGenSprites/Utils/Editor/Icons/generic_banner.png", typeof(Texture2D));
+	readonly Texture2D _btnHelp = (Texture2D)AssetDatabase.LoadAssetAtPath (AssetDatabase.GUIDToAssetPath("fb5b02ded2fffce45b3786148b284401"), typeof(Texture2D));
+	readonly Texture2D _bannerTop = (Texture2D)AssetDatabase.LoadAssetAtPath(AssetDatabase.GUIDToAssetPath("d958d465004119a4882ce396ef1a3e06"), typeof(Texture2D));
 	#endregion
 
 	#region Shader Methods
